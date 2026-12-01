@@ -1,0 +1,83 @@
+@base = http://localhost:3000
+
+### Database health (200)
+GET {{base}}/health/database
+
+### All movies (200)
+GET {{base}}/movies
+
+### Create a disposable test movie (201, Location header, trimmed title)
+# @name createMovie
+POST {{base}}/movies
+Content-Type: application/json
+
+{"title":"  Blade Runner  ","director":"Ridley Scott","year":1982}
+
+### Get created movie (200)
+GET {{base}}/movies/{{createMovie.response.body.$.id}}
+
+### Invalid ID (400)
+GET {{base}}/movies/abc
+
+### Zero ID (400)
+GET {{base}}/movies/0
+
+### Missing required field (400)
+POST {{base}}/movies
+Content-Type: application/json
+
+{"director":"Nobody"}
+
+### Wrong data type (400)
+POST {{base}}/movies
+Content-Type: application/json
+
+{"title":"Test","director":"Test","year":"1982"}
+
+### Unknown property (400)
+POST {{base}}/movies
+Content-Type: application/json
+
+{"title":"Test","director":"Test","year":1982,"genre":"Sci-Fi"}
+
+### Complete PUT (200)
+PUT {{base}}/movies/{{createMovie.response.body.$.id}}
+Content-Type: application/json
+
+{"title":"The Great Dictator","director":"Charlie Chaplin","year":1940}
+
+### Incomplete PUT (400)
+PUT {{base}}/movies/{{createMovie.response.body.$.id}}
+Content-Type: application/json
+
+{"title":"Incomplete"}
+
+### Valid PATCH (200; other fields unchanged)
+PATCH {{base}}/movies/{{createMovie.response.body.$.id}}
+Content-Type: application/json
+
+{"year":1941}
+
+### Empty PATCH (400)
+PATCH {{base}}/movies/{{createMovie.response.body.$.id}}
+Content-Type: application/json
+
+{}
+
+### Unknown PATCH property (400)
+PATCH {{base}}/movies/{{createMovie.response.body.$.id}}
+Content-Type: application/json
+
+{"genre":"Comedy"}
+
+### Delete test movie (204)
+DELETE {{base}}/movies/{{createMovie.response.body.$.id}}
+
+### Repeat DELETE (404)
+DELETE {{base}}/movies/{{createMovie.response.body.$.id}}
+
+### Missing movie (404)
+GET {{base}}/movies/{{createMovie.response.body.$.id}}
+
+### Unknown route (404)
+GET {{base}}/does-not-exist
