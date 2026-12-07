@@ -83,11 +83,11 @@ GET {{base}}/movies/{{createMovie.response.body.$.id}}
 GET {{base}}/does-not-exist
 
 ### user register
-POST http://localhost:3000/auth/register
+POST {{base}}/auth/register
 Content-Type: application/json
 
 {
-  "email": "tim-test@example.com",
+  "email": "test2@example.com",
   "password": "test-password-123"
 }
 
@@ -100,18 +100,28 @@ Content-Type: application/json
   "password": "test-password-123"
 }
 
-### 1. Log in as admin
+### admin register will not work
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "admin-test@example.com",
+  "password": "test-password-123",
+  "role": "admin"
+}
+
+### Log in as admin
 # @name adminLogin
 POST {{base}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "admin@example.com",
-  "password": "replace_with_test_password"
+  "email": "test2@example.com",
+  "password": "test-password-123"
 }
 
 
 ### authorization test
 ### Delete the test movie
-DELETE {{{base}}}/movies/1
-Authorization: Bearer {eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzk2NjUyMzkzLCJleHAiOjE3OTY2NTU5OTN9.S-2L5O1byl5gACj45QqX_SUAs8sl-5ps4wTH-dMaQa8}
+DELETE {{base}}/movies/9
+Authorization: Bearer {{adminLogin.response.body.$.token}}
