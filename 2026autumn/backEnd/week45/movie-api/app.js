@@ -4,12 +4,14 @@ import pool from "./config/db.js";
 import movieRouter from "./routes/movies.js";
 import notFoundHandler from "./middleware/notFoundHandler.js";
 import errorHandler from "./middleware/errorHandler.js";
+import authRouter from "./routes/auth.js";
 
 const app = express();
 const PORT = 3000;
 
 app.use(express.json());
 app.use(morgan("dev"));
+app.use("/auth", authRouter);
 
 app.get("/", (req, res) => {
   res.send("Hello from my new Express server! It is using Nodemon");

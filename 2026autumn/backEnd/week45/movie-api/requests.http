@@ -81,3 +81,21 @@ GET {{base}}/movies/{{createMovie.response.body.$.id}}
 
 ### Unknown route (404)
 GET {{base}}/does-not-exist
+
+### user register
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "email": "tim-test@example.com",
+  "password": "test-password-123"
+}
+
+### user login
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "tim-test@example.com",
+  "password": "test-password-123"
+}
