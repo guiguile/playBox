@@ -112,6 +112,7 @@ Content-Type: application/json
 
 ### Log in as admin
 # @name adminLogin
+
 POST {{base}}/auth/login
 Content-Type: application/json
 
