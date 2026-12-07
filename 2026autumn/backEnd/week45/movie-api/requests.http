@@ -99,3 +99,19 @@ Content-Type: application/json
   "email": "tim-test@example.com",
   "password": "test-password-123"
 }
+
+### 1. Log in as admin
+# @name adminLogin
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "replace_with_test_password"
+}
+
+
+### authorization test
+### Delete the test movie
+DELETE {{{base}}}/movies/1
+Authorization: Bearer {eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzk2NjUyMzkzLCJleHAiOjE3OTY2NTU5OTN9.S-2L5O1byl5gACj45QqX_SUAs8sl-5ps4wTH-dMaQa8}
