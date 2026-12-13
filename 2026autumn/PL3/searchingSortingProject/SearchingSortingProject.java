@@ -1,3 +1,6 @@
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 import java.util.StringJoiner;
 import java.util.concurrent.ThreadLocalRandom;
@@ -6,6 +9,9 @@ import java.util.function.Consumer;
 public class SearchingSortingProject {
     private static final int[] SEARCH_VALUES = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
     private static final int SORT_SIZE = 10;
+    private static final int BENCHMARK_STEP = 1_000;
+    private static final int BENCHMARK_SIZES = 10;
+    private static final int BENCHMARK_TRIALS = 3;
 
     public static void main(String[] args) {
         try (Scanner scanner = new Scanner(System.in)) {
@@ -34,9 +40,7 @@ public class SearchingSortingProject {
                         runSort("quicksort", SearchingSortingProject::quickSort);
                         break;
                     case "5":
-                        System.out.println();
-                        System.out.println("Choice " + choice + " not implemented.");
-                        System.out.println();
+                        runBenchmark();
                         break;
                     default:
                         System.out.println();
@@ -117,12 +121,8 @@ public class SearchingSortingProject {
         return false;
     }
 
-    private static void runSort(String sortName, Consumer<int[]> sort) {
-        int[] values = new int[SORT_SIZE];
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        for (int i = 0; i < values.length; i++) {
-            values[i] = random.nextInt(-99, 100);
-        }
+    private static void runSort(String sortName, Consumer<SortValue[]> sort) {
+        SortValue[] values = randomValues(SORT_SIZE, -99, 100);
 
         System.out.println();
         System.out.println("Data set before " + sortName + ":");
@@ -134,20 +134,29 @@ public class SearchingSortingProject {
         System.out.println();
     }
 
-    private static void printValues(int[] values) {
+    private static SortValue[] randomValues(int size, int min, int maxExclusive) {
+        SortValue[] values = new SortValue[size];
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        for (int i = 0; i < values.length; i++) {
+            values[i] = new SortValue(random.nextInt(min, maxExclusive));
+        }
+        return values;
+    }
+
+    private static void printValues(SortValue[] values) {
         StringJoiner line = new StringJoiner(" ");
-        for (int value : values) {
-            line.add(Integer.toString(value));
+        for (SortValue value : values) {
+            line.add(Long.toString(value.number));
         }
         System.out.println(line);
     }
 
-    static void insertionSort(int[] values) {
+    static void insertionSort(SortValue[] values) {
         for (int i = 1; i < values.length; i++) {
-            int current = values[i];
+            SortValue current = values[i];
             int position = i;
             // Shift larger values from the sorted prefix to open a slot.
-            while (position > 0 && values[position - 1] > current) {
+            while (position > 0 && values[position - 1].compareTo(current) > 0) {
                 values[position] = values[position - 1];
                 position--;
             }
@@ -155,32 +164,30 @@ public class SearchingSortingProject {
         }
     }
 
-    static void quickSort(int[] values) {
+    static void quickSort(SortValue[] values) {
         quickSort(values, 0, values.length - 1);
     }
 
-    private static void quickSort(int[] values, int first, int last) {
+    private static void quickSort(SortValue[] values, int first, int last) {
         if (first >= last) {
             return;
         }
 
         int pivotIndex = ThreadLocalRandom.current().nextInt(first, last + 1);
-        int pivot = values[pivotIndex];
+        SortValue pivot = values[pivotIndex];
         int left = first;
         int right = last;
 
         // Move values across the pivot until the two scan indices cross.
         while (left <= right) {
-            while (values[left] < pivot) {
+            while (values[left].compareTo(pivot) < 0) {
                 left++;
             }
-            while (values[right] > pivot) {
+            while (values[right].compareTo(pivot) > 0) {
                 right--;
             }
             if (left <= right) {
-                int temp = values[left];
-                values[left] = values[right];
-                values[right] = temp;
+                swap(values, left, right);
                 left++;
                 right--;
             }
@@ -190,4 +197,133 @@ public class SearchingSortingProject {
         quickSort(values, left, last);
     }
 
+    static void selectionSort(SortValue[] values) {
+        for (int i = 0; i < values.length - 1; i++) {
+            int minimum = i;
+            for (int j = i + 1; j < values.length; j++) {
+                if (values[j].compareTo(values[minimum]) < 0) {
+                    minimum = j;
+                }
+            }
+            swap(values, i, minimum);
+        }
+    }
+
+    private static void swap(SortValue[] values, int first, int second) {
+        SortValue temporary = values[first];
+        values[first] = values[second];
+        values[second] = temporary;
+    }
+
+    static void mergeSort(SortValue[] values) {
+        mergeSort(values, new SortValue[values.length], 0, values.length);
+    }
+
+    // The range includes first and ends just before end.
+    private static void mergeSort(SortValue[] values, SortValue[] buffer, int first, int end) {
+        if (end - first < 2) {
+            return;
+        }
+        int middle = first + (end - first) / 2;
+        mergeSort(values, buffer, first, middle);
+        mergeSort(values, buffer, middle, end);
+
+        int left = first;
+        int right = middle;
+        int output = first;
+        while (left < middle && right < end) {
+            if (values[left].compareTo(values[right]) <= 0) {
+                buffer[output++] = values[left++];
+            } else {
+                buffer[output++] = values[right++];
+            }
+        }
+        while (left < middle) {
+            buffer[output++] = values[left++];
+        }
+        while (right < end) {
+            buffer[output++] = values[right++];
+        }
+        System.arraycopy(buffer, first, values, first, end - first);
+    }
+
+    private static void runBenchmark() {
+        List<SortingAlgorithm> algorithms = List.of(
+                new SortingAlgorithm("insertionSort", SearchingSortingProject::insertionSort),
+                new SortingAlgorithm("mergeSort", SearchingSortingProject::mergeSort),
+                new SortingAlgorithm("quickSort", SearchingSortingProject::quickSort),
+                new SortingAlgorithm("selectionSort", SearchingSortingProject::selectionSort)
+        );
+        int[] sizes = new int[BENCHMARK_SIZES];
+        long[][] comparisons = new long[algorithms.size()][BENCHMARK_SIZES];
+        long[][] elapsedNanos = new long[algorithms.size()][BENCHMARK_SIZES];
+
+        SortValue[] warmup = randomValues(BENCHMARK_STEP, -1_000_000, 1_000_001);
+        for (SortingAlgorithm algorithm : algorithms) {
+            for (int trial = 0; trial < BENCHMARK_TRIALS; trial++) {
+                algorithm.sort().accept(warmup.clone());
+            }
+        }
+
+        for (int column = 0; column < sizes.length; column++) {
+            sizes[column] = (column + 1) * BENCHMARK_STEP;
+            SortValue[] input = randomValues(sizes[column], -1_000_000, 1_000_001);
+            for (int row = 0; row < algorithms.size(); row++) {
+                long[] trialCounts = new long[BENCHMARK_TRIALS];
+                long[] trialTimes = new long[BENCHMARK_TRIALS];
+                for (int trial = 0; trial < BENCHMARK_TRIALS; trial++) {
+                    // Copy the same unsorted order before starting the timer.
+                    SortValue[] working = input.clone();
+                    SortValue.comparisons = 0;
+                    long start = System.nanoTime();
+                    algorithms.get(row).sort().accept(working);
+                    trialTimes[trial] = System.nanoTime() - start;
+                    trialCounts[trial] = SortValue.comparisons;
+                }
+                comparisons[row][column] = median(trialCounts);
+                elapsedNanos[row][column] = median(trialTimes);
+            }
+        }
+
+        System.out.printf("%-34s", "");
+        for (int size : sizes) {
+            System.out.printf("%12d", size);
+        }
+        System.out.println();
+        for (int row = 0; row < algorithms.size(); row++) {
+            String name = algorithms.get(row).name();
+            System.out.printf("%-34s", name + ",random,comparisons");
+            for (long count : comparisons[row]) {
+                System.out.printf("%12d", count);
+            }
+            System.out.printf("%n%-34s", name + ",random,ms");
+            for (long nanos : elapsedNanos[row]) {
+                System.out.printf(Locale.ROOT, "%12.3f", nanos / 1_000_000.0);
+            }
+            System.out.println();
+        }
+        System.out.println();
+    }
+
+    private static long median(long[] values) {
+        Arrays.sort(values);
+        return values[values.length / 2];
+    }
+
+    private record SortingAlgorithm(String name, Consumer<SortValue[]> sort) {}
+
+    static final class SortValue implements Comparable<SortValue> {
+        private final long number;
+        private static long comparisons;
+
+        SortValue(long number) {
+            this.number = number;
+        }
+
+        @Override
+        public int compareTo(SortValue other) {
+            comparisons++;
+            return Long.compare(number, other.number);
+        }
+    }
 }
